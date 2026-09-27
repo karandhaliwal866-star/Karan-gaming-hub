@@ -1,218 +1,522 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Python Traffic Rider</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #1e1e2e;
-            color: #cdd6f4;
-            margin: 0;
-            padding: 20px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Studio</title>
+<style>
+  :root{
+    --bg:#f5f4f0;
+    --panel:#ffffff;
+    --ink:#1c1b19;
+    --ink-soft:#68655e;
+    --line:#e2ded4;
+    --accent:#c25a2c;
+    --accent-soft:#f3e2d8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    height:100vh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    padding:10px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    background:var(--panel);
+    flex-shrink:0;
+  }
+  header h1{
+    font-size:15px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:-0.2px;
+  }
+  header .sub{font-size:11px;color:var(--ink-soft);}
 
-        h1 { text-align: center; color: #f38ba8; }
+  .layout{
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .canvas-wrap{
+    flex:1;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      linear-gradient(45deg,#eae7de 25%,transparent 25%),
+      linear-gradient(-45deg,#eae7de 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#eae7de 75%),
+      linear-gradient(-45deg,transparent 75%,#eae7de 75%);
+    background-size:16px 16px;
+    background-position:0 0,0 8px,8px -8px,-8px 0px;
+    overflow:auto;
+    padding:12px;
+  }
+  #canvas{
+    background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.15), 0 6px 20px rgba(0,0,0,.08);
+    touch-action:none;
+    cursor:default;
+  }
+  #canvas.eyedrop-mode{cursor:crosshair;}
 
-        .container {
-            display: flex;
-            gap: 20px;
-            max-width: 1000px;
-            margin: 0 auto;
-        }
+  .side{
+    width:96px;
+    background:var(--panel);
+    border-left:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    padding:8px;
+    gap:6px;
+    overflow-y:auto;
+    flex-shrink:0;
+  }
+  .tool-btn{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:8px 4px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:#fff;
+    font-size:9.5px;
+    color:var(--ink);
+    cursor:pointer;
+    line-height:1.1;
+  }
+  .tool-btn:active{transform:scale(0.96);}
+  .tool-btn.active{
+    background:var(--accent-soft);
+    border-color:var(--accent);
+    color:var(--accent);
+  }
+  .tool-btn svg{width:20px;height:20px;}
+  .divider{height:1px;background:var(--line);margin:4px 0;}
 
-        .panel {
-            flex: 1;
-            background-color: #313244;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-        }
+  .bottom-bar{
+    background:var(--panel);
+    border-top:1px solid var(--line);
+    padding:8px 10px;
+    flex-shrink:0;
+  }
+  .palette-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    overflow-x:auto;
+    padding-bottom:2px;
+  }
+  .palette-label{
+    font-size:10px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .swatch{
+    width:26px;
+    height:26px;
+    border-radius:6px;
+    border:1px solid rgba(0,0,0,.12);
+    flex-shrink:0;
+    cursor:pointer;
+    position:relative;
+  }
+  .swatch.picked-anim{animation:pop .25s ease;}
+  @keyframes pop{0%{transform:scale(0.5);}70%{transform:scale(1.15);}100%{transform:scale(1);}}
+  .hint{
+    font-size:10px;
+    color:var(--ink-soft);
+    padding:2px 0 0;
+  }
 
-        .stats {
-            display: flex;
-            justify-content: space-between;
-            font-size: 20px;
-            font-weight: bold;
-            margin-bottom: 15px;
-            background-color: #11111b;
-            padding: 10px;
-            border-radius: 5px;
-        }
+  .props-panel{
+    background:var(--panel);
+    border-top:1px solid var(--line);
+    padding:8px 10px;
+    display:none;
+    flex-shrink:0;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .props-panel.show{display:flex;}
+  .props-panel label{font-size:10px;color:var(--ink-soft);display:flex;align-items:center;gap:4px;}
+  .props-panel input[type=color]{width:26px;height:26px;border:none;padding:0;border-radius:6px;overflow:hidden;}
+  .props-panel input[type=range]{width:70px;}
+  .props-panel button{
+    font-size:11px;
+    padding:5px 9px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+  }
+  .props-panel button.danger{color:#b13c3c;border-color:#e8c6c6;}
 
-        #timer { color: #f38ba8; } /* Red for urgency */
-        #distance { color: #a6e3a1; } /* Green for score */
+  input[type=file]{display:none;}
 
-        textarea {
-            width: 100%;
-            height: 150px;
-            background-color: #11111b;
-            color: #f5c2e7;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 18px;
-            padding: 10px;
-            border: 1px solid #45475a;
-            border-radius: 5px;
-            resize: none;
-            box-sizing: border-box;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background-color: #89b4fa;
-            color: #11111b;
-            border: none;
-            border-radius: 5px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-
-        button:hover { background-color: #74c7ec; }
-
-        /* The Highway */
-        #game-board {
-            width: 100%;
-            height: 400px;
-            background-color: #45475a; /* Asphalt color */
-            position: relative;
-            border-radius: 5px;
-            overflow: hidden;
-            border: 4px solid #11111b;
-            display: flex;
-        }
-
-        /* Lane Dividers */
-        .lane {
-            flex: 1;
-            border-right: 2px dashed #a6adc8;
-            position: relative;
-        }
-        .lane:last-child { border-right: none; }
-
-        /* The Bike */
-        #bike {
-            font-size: 40px;
-            position: absolute;
-            bottom: 20px;
-            /* Starts in the center lane */
-            left: 50%;
-            transform: translateX(-50%);
-            transition: left 0.3s ease;
-            z-index: 10;
-        }
-    </style>
+  .empty-msg{
+    position:absolute;
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:12px;
+    pointer-events:none;
+    max-width:200px;
+    line-height:1.5;
+  }
+</style>
 </head>
 <body>
 
-    <h1>🏍️ Python Traffic Rider</h1>
+<header>
+  <div>
+    <h1>Design Studio</h1>
+    <div class="sub">import an image, sample its colors, build on top</div>
+  </div>
+  <div style="display:flex;gap:6px;">
+    <button onclick="document.getElementById('fileInput').click()" style="font-size:11px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;">Import image</button>
+    <button onclick="exportPNG()" style="font-size:11px;padding:6px 10px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;">Export</button>
+  </div>
+  <input type="file" id="fileInput" accept="image/*">
+</header>
 
-    <div class="container">
-        <div class="panel">
-            <div class="stats">
-                <span id="timer">Time: 10s</span>
-                <span id="distance">Score: 0m</span>
-            </div>
-            <h3>📝 Write Code to Drive!</h3>
-            <p>Commands: <code>bike.lane_left()</code> or <code>bike.lane_right()</code></p>
-            <textarea id="code-input" placeholder="Type fast before time runs out!"></textarea>
-            <button onclick="runCode()">Run Code 🚀</button>
-        </div>
+<div class="layout">
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="canvas" width="360" height="480"></canvas>
+    <div class="empty-msg" id="emptyMsg">Tap "Import image" to bring in a photo, then use the eyedropper to pick colors from it — or add shapes and text to design over it.</div>
+  </div>
 
-        <div class="panel">
-            <div id="game-board">
-                <div class="lane"></div>
-                <div class="lane"></div>
-                <div class="lane"></div>
-                <div id="bike">🏍️</div>
-            </div>
-        </div>
+  <div class="side">
+    <div class="tool-btn active" data-tool="select" onclick="setTool('select')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l14 8-6 1.5L12 19z"/></svg>
+      Select
     </div>
+    <div class="tool-btn" data-tool="eyedrop" onclick="setTool('eyedrop')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 6l4 4-9 9H5v-4z"/><path d="M13 5l1-1a2.5 2.5 0 013.5 3.5l-1 1"/></svg>
+      Eyedrop
+    </div>
+    <div class="divider"></div>
+    <div class="tool-btn" data-tool="rect" onclick="addShape('rect')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+      Rect
+    </div>
+    <div class="tool-btn" data-tool="ellipse" onclick="addShape('ellipse')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg>
+      Circle
+    </div>
+    <div class="tool-btn" data-tool="text" onclick="addShape('text')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 6h14M12 6v13"/></svg>
+      Text
+    </div>
+    <div class="divider"></div>
+    <div class="tool-btn" onclick="sendToBack()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="10" height="10" rx="1"/><rect x="9" y="4" width="10" height="10" rx="1" fill="var(--bg)"/></svg>
+      Back
+    </div>
+    <div class="tool-btn" onclick="bringToFront()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="10" height="10" rx="1" fill="var(--bg)"/><rect x="9" y="4" width="10" height="10" rx="1"/></svg>
+      Front
+    </div>
+  </div>
+</div>
 
-    <script>
-        let timeLeft = 10;
-        let meters = 0;
-        let currentLane = 2; // 1 = Left, 2 = Center, 3 = Right
-        let isGameOver = false;
+<div class="props-panel" id="propsPanel">
+  <label>Fill <input type="color" id="fillColor"></label>
+  <label>Opacity <input type="range" id="opacity" min="10" max="100" value="100"></label>
+  <label id="strokeLabelWrap">Stroke <input type="color" id="strokeColor"></label>
+  <button class="danger" onclick="deleteSelected()">Delete</button>
+</div>
 
-        // Timers
-        let countdownInterval = setInterval(updateTimer, 1000);
-        let distanceInterval = setInterval(updateDistance, 100); // Distance goes up quickly
+<div class="bottom-bar">
+  <div class="palette-row" id="paletteRow">
+    <span class="palette-label">Palette:</span>
+  </div>
+  <div class="hint" id="modeHint">Select tool active — tap a shape to edit it.</div>
+</div>
 
-        function updateTimer() {
-            if (isGameOver) return;
-            timeLeft--;
-            document.getElementById('timer').innerText = `Time: ${timeLeft}s`;
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const emptyMsg = document.getElementById('emptyMsg');
+const fileInput = document.getElementById('fileInput');
+const propsPanel = document.getElementById('propsPanel');
+const paletteRow = document.getElementById('paletteRow');
+const modeHint = document.getElementById('modeHint');
 
-            if (timeLeft <= 0) {
-                gameOver();
-            }
-        }
+let bgImage = null;       // HTMLImageElement
+let bgImageData = null;   // for pixel sampling
+let elements = [];        // {type, x,y,w,h, fill, stroke, text, fontSize, rotation}
+let selectedId = null;
+let tool = 'select';
+let palette = [];
+let dragState = null;
 
-        function updateDistance() {
-            if (isGameOver) return;
-            meters += 2; // Add 2 meters every fraction of a second
-            document.getElementById('distance').innerText = `Score: ${meters}m`;
-        }
+function uid(){ return Math.random().toString(36).slice(2,9); }
 
-        function gameOver() {
-            isGameOver = true;
-            clearInterval(countdownInterval);
-            clearInterval(distanceInterval);
-            alert(`GAME OVER! You ran out of time. Total Distance: ${meters}m`);
-            // Reset game state
-            timeLeft = 10;
-            meters = 0;
-            currentLane = 2;
-            updateBikePosition();
-            isGameOver = false;
-            countdownInterval = setInterval(updateTimer, 1000);
-            distanceInterval = setInterval(updateDistance, 100);
-        }
+function fitCanvasToImage(img){
+  const maxW = 360, maxH = 480;
+  let w = img.width, h = img.height;
+  const scale = Math.min(maxW/w, maxH/h, 1);
+  w = Math.round(w*scale); h = Math.round(h*scale);
+  canvas.width = w; canvas.height = h;
+}
 
-        function runCode() {
-            if (isGameOver) return;
+fileInput.addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      fitCanvasToImage(img);
+      bgImage = img;
+      emptyMsg.style.display = 'none';
+      const off = document.createElement('canvas');
+      off.width = canvas.width; off.height = canvas.height;
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      bgImageData = octx.getImageData(0,0,canvas.width,canvas.height);
+      render();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
 
-            const code = document.getElementById('code-input').value.trim();
-            const bikeElement = document.getElementById('bike');
-            let validCommand = false;
+function setTool(t){
+  tool = t;
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+  const btn = document.querySelector(`.tool-btn[data-tool="${t}"]`);
+  if(btn) btn.classList.add('active');
+  canvas.classList.toggle('eyedrop-mode', t==='eyedrop');
+  if(t==='eyedrop'){
+    modeHint.textContent = bgImage ? 'Eyedropper active — tap anywhere on the image to sample that color.' : 'Import an image first to sample colors from it.';
+  } else {
+    modeHint.textContent = 'Select tool active — tap a shape to edit it.';
+  }
+}
 
-            // Logic to move the bike based on code
-            if (code === "bike.lane_left()") {
-                if (currentLane > 1) {
-                    currentLane--;
-                    validCommand = true;
-                }
-            } 
-            else if (code === "bike.lane_right()") {
-                if (currentLane < 3) {
-                    currentLane++;
-                    validCommand = true;
-                }
-            }
+function addShape(type){
+  const id = uid();
+  const base = {
+    id, type,
+    x: canvas.width/2 - 40, y: canvas.height/2 - 30,
+    w: 80, h: 60,
+    fill: palette[0] || '#c25a2c',
+    stroke: '#00000000',
+    opacity: 1,
+    text: type==='text' ? 'Your text' : '',
+    fontSize: 20
+  };
+  if(type==='text'){ base.w = 100; base.h = 28; }
+  elements.push(base);
+  selectedId = id;
+  setTool('select');
+  render();
+  updatePropsPanel();
+}
 
-            if (validCommand) {
-                // If they typed it right, reset the timer back to 10!
-                timeLeft = 10;
-                document.getElementById('timer').innerText = `Time: 10s`;
-                updateBikePosition();
-                document.getElementById('code-input').value = ""; // Clear input box
-            } else {
-                alert("Syntax Error or Invalid Lane! Try bike.lane_left() or bike.lane_right()");
-            }
-        }
+function getSelected(){ return elements.find(e=>e.id===selectedId); }
 
-        function updateBikePosition() {
-            const bikeElement = document.getElementById('bike');
-            if (currentLane === 1) bikeElement.style.left = "16.6%"; // Center of left lane
-            if (currentLane === 2) bikeElement.style.left = "50%";   // Center of middle lane
-            if (currentLane === 3) bikeElement.style.left = "83.3%"; // Center of right lane
-        }
-    </script>
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(bgImage){
+    ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+  elements.forEach(el=>{
+    ctx.save();
+    ctx.globalAlpha = el.opacity ?? 1;
+    if(el.type==='rect'){
+      ctx.fillStyle = el.fill;
+      ctx.fillRect(el.x, el.y, el.w, el.h);
+      if(el.stroke && el.stroke!=='#00000000'){
+        ctx.strokeStyle = el.stroke; ctx.lineWidth=2;
+        ctx.strokeRect(el.x, el.y, el.w, el.h);
+      }
+    } else if(el.type==='ellipse'){
+      ctx.beginPath();
+      ctx.ellipse(el.x+el.w/2, el.y+el.h/2, el.w/2, el.h/2, 0, 0, Math.PI*2);
+      ctx.fillStyle = el.fill;
+      ctx.fill();
+      if(el.stroke && el.stroke!=='#00000000'){
+        ctx.strokeStyle = el.stroke; ctx.lineWidth=2; ctx.stroke();
+      }
+    } else if(el.type==='text'){
+      ctx.fillStyle = el.fill;
+      ctx.font = `600 ${el.fontSize}px -apple-system, sans-serif`;
+      ctx.textBaseline = 'top';
+      ctx.fillText(el.text, el.x, el.y);
+      el.w = ctx.measureText(el.text).width;
+      el.h = el.fontSize * 1.2;
+    }
+    if(el.id === selectedId){
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#c25a2c';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4,3]);
+      ctx.strokeRect(el.x-4, el.y-4, el.w+8, el.h+8);
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  });
+}
 
+function hitTest(px, py){
+  for(let i=elements.length-1; i>=0; i--){
+    const el = elements[i];
+    if(px>=el.x && px<=el.x+el.w && py>=el.y && py<=el.y+el.h) return el;
+  }
+  return null;
+}
+
+function canvasPoint(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return { x:(clientX-rect.left)*scaleX, y:(clientY-rect.top)*scaleY };
+}
+
+function addToPalette(hex){
+  if(palette.includes(hex)) return;
+  palette.unshift(hex);
+  if(palette.length>10) palette.pop();
+  renderPalette(hex);
+}
+
+function renderPalette(justAdded){
+  paletteRow.innerHTML = '<span class="palette-label">Palette:</span>';
+  if(palette.length===0){
+    const s = document.createElement('span');
+    s.className='palette-label';
+    s.textContent = 'sample colors from your image, or add shapes';
+    paletteRow.appendChild(s);
+    return;
+  }
+  palette.forEach(hex=>{
+    const sw = document.createElement('div');
+    sw.className = 'swatch' + (hex===justAdded ? ' picked-anim' : '');
+    sw.style.background = hex;
+    sw.title = hex;
+    sw.onclick = ()=>{
+      const sel = getSelected();
+      if(sel){ sel.fill = hex; render(); updatePropsPanel(); }
+    };
+    paletteRow.appendChild(sw);
+  });
+}
+
+function updatePropsPanel(){
+  const sel = getSelected();
+  if(!sel){ propsPanel.classList.remove('show'); return; }
+  propsPanel.classList.add('show');
+  document.getElementById('fillColor').value = sel.fill.length===7 ? sel.fill : '#c25a2c';
+  document.getElementById('opacity').value = Math.round((sel.opacity ?? 1)*100);
+}
+
+document.getElementById('fillColor').addEventListener('input', (e)=>{
+  const sel = getSelected();
+  if(sel){ sel.fill = e.target.value; render(); }
+});
+document.getElementById('opacity').addEventListener('input', (e)=>{
+  const sel = getSelected();
+  if(sel){ sel.opacity = e.target.value/100; render(); }
+});
+
+function deleteSelected(){
+  elements = elements.filter(e=>e.id!==selectedId);
+  selectedId = null;
+  render();
+  updatePropsPanel();
+}
+function sendToBack(){
+  const sel = getSelected(); if(!sel) return;
+  elements = elements.filter(e=>e.id!==sel.id);
+  elements.unshift(sel);
+  render();
+}
+function bringToFront(){
+  const sel = getSelected(); if(!sel) return;
+  elements = elements.filter(e=>e.id!==sel.id);
+  elements.push(sel);
+  render();
+}
+
+function pointerDown(clientX, clientY){
+  const p = canvasPoint(clientX, clientY);
+  if(tool==='eyedrop'){
+    if(!bgImageData){ return; }
+    const px = Math.min(Math.max(Math.round(p.x),0), canvas.width-1);
+    const py = Math.min(Math.max(Math.round(p.y),0), canvas.height-1);
+    const idx = (py*canvas.width+px)*4;
+    const r = bgImageData.data[idx], g = bgImageData.data[idx+1], b = bgImageData.data[idx+2];
+    const hex = '#' + [r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+    addToPalette(hex);
+    return;
+  }
+  const hit = hitTest(p.x, p.y);
+  selectedId = hit ? hit.id : null;
+  updatePropsPanel();
+  render();
+  if(hit){
+    dragState = { id:hit.id, offX: p.x-hit.x, offY: p.y-hit.y };
+  }
+}
+function pointerMove(clientX, clientY){
+  if(!dragState) return;
+  const p = canvasPoint(clientX, clientY);
+  const el = elements.find(e=>e.id===dragState.id);
+  if(!el) return;
+  el.x = p.x - dragState.offX;
+  el.y = p.y - dragState.offY;
+  render();
+}
+function pointerUp(){ dragState = null; }
+
+canvas.addEventListener('mousedown', e=>pointerDown(e.clientX, e.clientY));
+canvas.addEventListener('mousemove', e=>pointerMove(e.clientX, e.clientY));
+window.addEventListener('mouseup', pointerUp);
+
+canvas.addEventListener('touchstart', e=>{
+  const t = e.touches[0]; pointerDown(t.clientX, t.clientY);
+}, {passive:true});
+canvas.addEventListener('touchmove', e=>{
+  const t = e.touches[0]; pointerMove(t.clientX, t.clientY);
+  e.preventDefault();
+}, {passive:false});
+canvas.addEventListener('touchend', pointerUp);
+
+canvas.addEventListener('dblclick', e=>{
+  const sel = getSelected();
+  if(sel && sel.type==='text'){
+    const newText = prompt('Edit text:', sel.text);
+    if(newText!==null){ sel.text = newText; render(); }
+  }
+});
+
+function exportPNG(){
+  const link = document.createElement('a');
+  link.download = 'design.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+renderPalette();
+render();
+</script>
 </body>
-            </html>
-    
+    </html>
